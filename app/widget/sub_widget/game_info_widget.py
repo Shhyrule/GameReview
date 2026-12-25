@@ -106,6 +106,7 @@ class GameInfoWidget(GRSubWidget):
         new_buttom.clicked.connect(lambda checked = False, tag_id = tag_id:self._on_tagPushButtom_clicked(tag_id))
         new_buttom.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         new_buttom.customContextMenuRequested.connect(lambda point, tag_id = tag_id:self._on_tagButton_rightClicked(tag_id))
+        new_buttom.setToolTip("左键修改，右键删除")
         self.ui.horizontalLayoutTagButtom.addWidget(new_buttom)
         self.tag_buttoms.append(new_buttom)
         self.ui.scrollArea.widget().adjustSize()
@@ -175,3 +176,4 @@ class GameInfoWidget(GRSubWidget):
         self.game_info.tags.remove("game")
 
         self.gameEdited.emit()
+        self.editingFinished.emit()

@@ -1,5 +1,32 @@
+from PyQt6.QtWidgets import (
+    QPlainTextEdit,
+    QFrame,
+)
+from PyQt6.QtGui import QFontMetrics
+
 BLUE_ROUNDED_LABEL_STYLESHEET:str = """
     QLabel {
+        background-color: #3498db;
+        color: white;
+        border-radius: 8px;
+        padding: 6px 12px;
+    }
+"""
+
+BLUE_ROUNDED_LINE_EDIT_STYLESHEET:str = """
+    QLineEdit {
+       background-color: #3498db;
+        color: white;
+        border-radius: 8px;
+        padding: 6px 12px;
+    }
+    QLineEdit:focus {
+       background-color: #3498db;
+        color: white;
+        border-radius: 8px;
+        padding: 6px 12px;
+    }
+    QLineEdit:disabled {
         background-color: #3498db;
         color: white;
         border-radius: 8px;
@@ -33,3 +60,26 @@ GREEN_ROUNDED_LABEL_STYLESHEET:str = """
         padding: 6px 12px;
     }
 """
+
+def set_plain_text_edit_max_rows(pte: QPlainTextEdit, row_num: int) -> None:
+    doc = pte.document()
+    fm = QFontMetrics(doc.defaultFont())
+    margins = pte.contentsMargins()
+    height = (
+        fm.lineSpacing() * row_num
+        + (doc.documentMargin() + pte.frameWidth()) * 2
+        + margins.top() + margins.bottom()
+    )
+    pte.setFixedHeight(int(height))
+
+def create_v_line() -> QFrame:
+    line = QFrame()
+    line.setFrameShape(QFrame.Shape.VLine)
+    line.setFrameShadow(QFrame.Shadow.Sunken)
+    return line
+
+def create_h_line() -> QFrame:
+    line = QFrame()
+    line.setFrameShape(QFrame.Shape.HLine)
+    line.setFrameShadow(QFrame.Shadow.Sunken)
+    return line

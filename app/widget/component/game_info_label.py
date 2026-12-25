@@ -59,7 +59,9 @@ class GameInfoLabel(QWidget):
         else:
             self.ui.scoreLabel.show()
             self.ui.scoreLabel.setText(GRADE_LABEL_SETTING[game.grade][0])
+            self.ui.scoreLabel.setToolTip(f"{game.score:.2f}")
             self.ui.scoreLabel.setStyleSheet(GRADE_LABEL_SETTING[game.grade][1])
+            self.ui.scoreLabel.setToolTip(f"{game.score:.1f}")
 
     def mousePressEvent(self, event: QMouseEvent | None):
         if event is not None and event.button() == Qt.MouseButton.LeftButton:
