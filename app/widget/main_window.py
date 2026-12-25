@@ -21,8 +21,11 @@ class GRMainWindow(QMainWindow):
         self._set_left_bar_visible(True)
 
         self.ui.hidePushButton.setIcon(QIcon(get_res_path("icons", "LeftArrow.svg")))
+        self.ui.hidePushButton.setToolTip("隐藏侧边栏")
         self.ui.showPushButton.setIcon(QIcon(get_res_path("icons", "RightArrow.svg")))
+        self.ui.showPushButton.setToolTip("显示侧边栏")
         self.ui.settingPushButton.setIcon(QIcon(get_res_path("icons", "Setting.svg")))
+        self.ui.settingPushButton.setToolTip("设置")
 
         self._main_widget = GRSubWidget()
         self.ui.stackedWidget.addWidget(self._main_widget)

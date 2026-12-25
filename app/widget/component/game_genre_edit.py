@@ -66,6 +66,7 @@ class GameGenreEdit(QWidget):
         self._main_layout.addLayout(self._subD_button_layout)
 
         self._subD_creating_button = QPushButton()
+        self._subD_creating_button.setToolTip("新增评价维度")
         self._subD_creating_button.setText("")
         self._subD_creating_button.setIconSize(QSize(20, 20))
         self._subD_creating_button.setIcon(QIcon(get_res_path("icons", "Create.svg")))
@@ -80,14 +81,16 @@ class GameGenreEdit(QWidget):
 
         self._saving_button = QPushButton()
         self._saving_button.setText("")
-        self._saving_button.setIconSize(QSize(30, 30))
+        self._saving_button.setToolTip("保存修改")
+        self._saving_button.setIconSize(QSize(20, 20))
         self._saving_button.setIcon(QIcon(get_res_path("icons", "Save.svg")))
         self._saving_button.clicked.connect(lambda:self.savingButtonClicked.emit(self.get_game_genre()))
         self._layout_down.addWidget(self._saving_button)
 
         self._deleting_button = QPushButton()
         self._deleting_button.setText("")
-        self._deleting_button.setIconSize(QSize(30, 30))
+        self._deleting_button.setToolTip("删除游戏类型")
+        self._deleting_button.setIconSize(QSize(20, 20))
         self._deleting_button.setIcon(QIcon(get_res_path("icons", "Delete.svg")))
         self._deleting_button.clicked.connect(self._on_deletingButton_clicked)
         self._layout_down.addWidget(self._deleting_button)

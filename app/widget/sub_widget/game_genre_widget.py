@@ -32,6 +32,7 @@ class GameGenreWidget(GRSubWidget):
         self._ui = Ui_Form()
         self._ui.setupUi(self)
 
+        self._ui.creatingPushButton.setToolTip("新建游戏类型")
         self._ui.creatingPushButton.setIconSize(QSize(30, 30))
         self._ui.creatingPushButton.clicked.connect(self._on_creatingButton_clicked)
         self._ui.creatingPushButton.setIcon(QIcon(get_res_path("icons", "Create.Svg")))
