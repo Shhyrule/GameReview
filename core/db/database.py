@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 from types import TracebackType
 
+from core.config import USER_DATA_PATH
 from core.library.game_library import GameLibrary
 from core.library.library_change import (
     ChangeEvent,
@@ -17,7 +18,7 @@ from core.models.game_genre import GameGenre, GameTag
 from core.models.game_info import GameInfo
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_DEFAULT_DB_PATH = _PROJECT_ROOT / "data" / "db" / "game_review.db"
+_DEFAULT_DB_PATH = Path(USER_DATA_PATH) / "data" / "db" / "game_review.db"
 _INIT_DATA_DIR = _PROJECT_ROOT / "data" / "init_data"
 _SELECTED_DIMENSION_COUNT = 5
 

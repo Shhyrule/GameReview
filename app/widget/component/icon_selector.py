@@ -19,9 +19,9 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
-from core.config import ROOT_PATH
+from core.config import USER_DATA_PATH
 
-ICON_PATH = os.path.join(ROOT_PATH, "data", "icons")
+ICON_PATH = os.path.join(USER_DATA_PATH, "data", "icons")
 
 
 def _get_supported_suffixes() -> tuple[str, ...]:
