@@ -1,6 +1,6 @@
 from PyQt6.QtCore import Qt, QSize, pyqtSlot
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QDialog, QVBoxLayout
+from PyQt6.QtWidgets import QDialog, QVBoxLayout, QMessageBox
 
 from app.ui.sub_widget.game_genre_widget_ui import Ui_Form
 
@@ -75,10 +75,25 @@ class GameGenreWidget(GRSubWidget):
         if ans == QDialog.DialogCode.Accepted:
             genre = self._creating_dialog.edit.get_game_genre()
             if genre.name == "":
+                QMessageBox.warning(
+                    self,
+                    "警告",
+                    "名字不能为空"
+                )
                 return
             if "" in genre.main_dimensions:
+                QMessageBox.warning(
+                    self,
+                    "警告",
+                    "存在空的必选评价维度"
+                )
                 return
             if genre.name in self._service.get_all_game_genre_ids():
+                QMessageBox.warning(
+                    self,
+                    "警告",
+                    "已存在同名游戏类型"
+                )
                 return
             self._add_genre(genre, True)
             self._service.add_game_genre(genre)
