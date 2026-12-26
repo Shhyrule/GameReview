@@ -112,7 +112,19 @@ class LibraryService:
         return list(self._library._dimensions.keys())
 
     def get_dimension(self, dimension_id: str) -> EvaluationDimension | None:
+        """根据id获取评价维度对象的引用。当且仅当不存在时返回None"""
         return self._library.get_dimension(dimension_id)
+
+    def update_dimension(self, dimension: EvaluationDimension) -> None:
+        """更新评价维度（不会更新游戏的评价和备注）"""
+        change = self._library.update_dimension(dimension)
+        if change is None:
+            raise RecoverableError(f"(LibraryService.update_dimension)要更新的评价维度{dimension.name}不存在")
+        self._repo.apply_change_event(change, self._library)
+
+    def check_dimension_removable(self, dimension_id: str) -> bool:
+        """检查是否可以删除对应评价维度"""
+        return self._library.check_dimension_removable(dimension_id)
 
     def set_dimension_comment(self, dimension_id: str, game_id: str, comment: str) -> None:
         """仅修改游戏在某个维度上的备注，支持未评分游戏。"""
@@ -159,11 +171,18 @@ class LibraryService:
             raise RecoverableError(f"(LibraryService.push_back_game_comment)不存在挡位{tier_index}")
         self._repo.apply_dimension_changes(change)
 
-    def build_dimension(self, dimension_id: str) -> None:
+    def build_dimension(self, dimension_id: str, description:str = "") -> None:
         """新建一个空的评价维度"""
         if dimension_id in self._library._dimensions.keys():
             raise RecoverableError(f"(LibraryService.build_dimension)试图创建重复的评价维度{dimension_id}")
-        change = self._library.create_dimension(dimension_id)
+        change = self._library.create_dimension(dimension_id, description)
+        self._repo.apply_change_event(change, self._library)
+
+    def remove_dimension(self, dimension_id:str) -> None:
+        """尝试删除评价维度"""
+        change = self._library.remove_dimension(dimension_id)
+        if change is None:
+            raise RecoverableError(f"(LibraryService.remove_dimension)无法安全删除{dimension_id}")
         self._repo.apply_change_event(change, self._library)
         
     #endregion

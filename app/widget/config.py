@@ -1,6 +1,8 @@
 from PyQt6.QtWidgets import (
     QPlainTextEdit,
     QFrame,
+    QSpacerItem,
+    QSizePolicy,
 )
 from PyQt6.QtGui import QFontMetrics
 
@@ -83,3 +85,9 @@ def create_h_line() -> QFrame:
     line.setFrameShape(QFrame.Shape.HLine)
     line.setFrameShadow(QFrame.Shadow.Sunken)
     return line
+
+def create_v_spacer() -> QSpacerItem:
+    return QSpacerItem(10, 100, vPolicy=QSizePolicy.Policy.Expanding, hPolicy=QSizePolicy.Policy.Minimum)
+
+def create_h_spacer() -> QSpacerItem:
+    return QSpacerItem(100, 10, hPolicy=QSizePolicy.Policy.Expanding, vPolicy=QSizePolicy.Policy.Minimum)

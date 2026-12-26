@@ -154,12 +154,39 @@ class GameLibrary:
         """安全地获取游戏评价维度"""
         return self._dimensions.get(dimension_id) 
 
-    def create_dimension(self, dimension_id: str) -> ChangeEvent:
+    def update_dimension(self, dimension: EvaluationDimension) -> ChangeEvent | None:
+        """更新游戏维度（不修改游戏的评价和备注）"""
+        dimension:EvaluationDimension = self._dimensions.get(dimension.name)
+        if dimension is None:
+            return None
+        dimension.copy_description(dimension)
+        return ChangeEvent(dimension.name, ChangeType.UPDATE, EntityType.EVALUATION_DIMENSION)
+
+    def create_dimension(self, dimension_id: str, description:str = "") -> ChangeEvent:
         """在游戏库中创建新的评价维度，请确保没有存在重复维度"""
         new_dimension = EvaluationDimension()
         new_dimension.name = dimension_id
+        new_dimension.description = description
         self._dimensions[dimension_id] = new_dimension
         return ChangeEvent(dimension_id, ChangeType.CREATE, EntityType.EVALUATION_DIMENSION)
+
+    def check_dimension_removable(self, dimension_id: str) -> bool:
+        '''如果评价维度可以安全删除，返回true，否则返回false'''
+        for genre in self._game_genres.values():
+            if dimension_id in genre.main_dimensions + genre.sub_dimensions:
+                return False
+        for tag in self._game_tags.values():
+            if dimension_id in tag.dimensions:
+                return False
+        return dimension_id in self._dimensions.keys()
+
+    def remove_dimension(self, dimension_id: str) -> ChangeEvent | None:
+        """如果评价维度可以安全删除，删除"""
+        if not self.check_dimension_removable(dimension_id):
+            return None
+        self._dimensions.pop(dimension_id)
+        return ChangeEvent(dimension_id, ChangeType.DELETE, EntityType.EVALUATION_DIMENSION)
+
     #endregion
 
     #region about genre

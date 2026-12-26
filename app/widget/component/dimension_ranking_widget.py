@@ -447,12 +447,7 @@ class DimensionRankingWidget(QWidget):
         """把当前界面状态写入 dimension，返回并清空累计变化。"""
         if self._dimension is None:
             return []
-        dimension.tier_clusters = [
-            [cluster.copy() for cluster in tier]
-            for tier in self._dimension.tier_clusters
-        ]
-        dimension.ready_games = self._dimension.ready_games.copy()
-        dimension.comments = self._dimension.comments.copy()
+        dimension.copy_from(self._dimension)
         changes = self._changes.copy()
         self._changes.clear()
         return changes

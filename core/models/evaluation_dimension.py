@@ -25,6 +25,16 @@ class EvaluationDimension:
     def copy(self):
         return copy.copy(self)
 
+    def copy_from(self, dimension:EvaluationDimension):
+        self.description = dimension.description
+        self.tier_clusters = dimension.tier_clusters.copy()
+        self.ready_games = dimension.ready_games.copy()
+        self.comments = dimension.comments.copy()
+
+    def copy_description(self, other: EvaluationDimension):
+        """仅复制与游戏评价无关的属性"""
+        self.description = other.description
+
     def to_lines(self) -> list[str]:
         ans = []
         for tier_index in range(config.TIER_NUM):
