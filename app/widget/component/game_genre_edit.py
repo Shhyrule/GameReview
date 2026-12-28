@@ -18,9 +18,10 @@ from PyQt6.QtGui import QIcon
 from core.models.game_genre import GameGenre
 
 from app.widget.component.flow_layout import FlowLayout
-from app.widget.config import BLUE_ROUNDED_LINE_EDIT_STYLESHEET, set_plain_text_edit_max_rows, create_v_line, create_h_line
+from app.widget.config import BLUE_ROUNDED_LINE_EDIT_STYLESHEET, set_plain_text_edit_max_rows, create_v_line, create_h_line, create_h_spacer,create_v_spacer
 from app.resources.recource_path import get_res_path
 from app.widget.component.dimension_select_dialog import DimensionSelectDialog
+from app.widget.component.filter_popup import FilterPopup
 
 class GameGenreEditMode(IntEnum):
     EDIT_MODE = 0,
@@ -40,13 +41,18 @@ class GameGenreEdit(QWidget):
         self._dLineEditS:list[QLineEdit] = []
         self._subDButtons:list[QPushButton] = []
         self._mainDButtons:list[QPushButton] = []
+        self._D_selector:DimensionSelectDialog = None
 
+        self._editable:bool = False
+        self._edit_mode:GameGenreEditMode = None
         #上端编辑区域
         self._layout_up = QHBoxLayout()
         self._genre_name_edit = QLineEdit()
         self._layout_up.addWidget(self._genre_name_edit)
         self._genre_name_label = QLabel(self)
         self._layout_up.addWidget(self._genre_name_label)
+        self._layout_up.addItem(create_h_spacer())
+        self._layout_up.addItem(create_h_spacer())
         self._layout_up.addWidget(create_v_line())
         for i in range(3):
             button = QPushButton()
@@ -54,6 +60,7 @@ class GameGenreEdit(QWidget):
             self._mainDButtons.append(button)
             self._layout_up.addWidget(button)
             button.clicked.connect(lambda checked = False, index = i: self._on_mainDButton_clicked(index))
+        self._layout_up.addItem(create_h_spacer())
         self._main_layout.addLayout(self._layout_up)
 
         #编辑描述区域
@@ -101,12 +108,8 @@ class GameGenreEdit(QWidget):
         self._layout_down.addWidget(self._creating_button)
 
         self._main_layout.addLayout(self._layout_down)
+        
         self._main_layout.addWidget(create_h_line())
-
-        self._D_selector:DimensionSelectDialog = None
-
-        self._editable:bool = False
-        self._edit_mode:GameGenreEditMode = None
 
     def set_genre_editable(self, editable: bool) -> None:
         "设置编辑器的可编辑性，只影响编辑模式"

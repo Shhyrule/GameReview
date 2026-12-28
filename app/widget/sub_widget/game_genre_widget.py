@@ -32,10 +32,15 @@ class GameGenreWidget(GRSubWidget):
         self._ui = Ui_Form()
         self._ui.setupUi(self)
 
+        self._ui.searchingButton.setToolTip("搜索")
+        self._ui.searchingButton.setIconSize(QSize(20, 20))
+        self._ui.searchingButton.setIcon(QIcon(get_res_path("icons", "Search.svg")))
+        self._ui.searchingButton.clicked.connect(self._on_searchingButton_clicked)
+
         self._ui.creatingPushButton.setToolTip("新建游戏类型")
-        self._ui.creatingPushButton.setIconSize(QSize(30, 30))
-        self._ui.creatingPushButton.clicked.connect(self._on_creatingButton_clicked)
+        self._ui.creatingPushButton.setIconSize(QSize(20, 20))
         self._ui.creatingPushButton.setIcon(QIcon(get_res_path("icons", "Create.Svg")))
+        self._ui.creatingPushButton.clicked.connect(self._on_creatingButton_clicked)
 
         self._service:LibraryService = None
         self._D_selector:DimensionSelectDialog = None#所有组件共享的维度选择器
@@ -59,6 +64,8 @@ class GameGenreWidget(GRSubWidget):
             genre = service.get_game_genre(id)
             self._add_genre(genre, not any([game for game in games if game.genre == id]))
 
+        self._ui.searchingLineEdit.setText("")
+
     def _add_genre(self, new_genre:GameGenre, editable:bool = False) -> None:
         """在ui中添加游戏类型"""
         edit = GameGenreEdit(self)
@@ -68,6 +75,12 @@ class GameGenreWidget(GRSubWidget):
         edit.deletingButtonClicked.connect(self._on_genreDeletingButton_clicked)
         self._genre_edits.append(edit)
         self._ui.genreVerticalLayout.addWidget(edit)
+
+    @pyqtSlot()
+    def _on_searchingButton_clicked(self):
+        target_name = self._ui.searchingLineEdit.text()
+        for edit in self._genre_edits:
+            edit.setVisible(target_name in edit.get_game_genre().name)
 
     @pyqtSlot()
     def _on_creatingButton_clicked(self):
@@ -100,4 +113,9 @@ class GameGenreWidget(GRSubWidget):
 
     @pyqtSlot(str)
     def _on_genreDeletingButton_clicked(self, genre_id: str):
+        for i, edit in enumerate(self._genre_edits):
+            if edit.get_game_genre().name == genre_id:
+                self._genre_edits.pop(i)
+                break
+                
         self._service.remove_game_genre(genre_id)

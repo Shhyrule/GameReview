@@ -1,3 +1,5 @@
+from functools import cmp_to_key
+
 from PyQt6.QtWidgets import (
     QPlainTextEdit,
     QFrame,
@@ -5,6 +7,7 @@ from PyQt6.QtWidgets import (
     QSizePolicy,
 )
 from PyQt6.QtGui import QFontMetrics
+from PyQt6.QtCore import QCollator, QLocale
 
 BLUE_ROUNDED_LABEL_STYLESHEET:str = """
     QLabel {
@@ -91,3 +94,7 @@ def create_v_spacer() -> QSpacerItem:
 
 def create_h_spacer() -> QSpacerItem:
     return QSpacerItem(100, 10, hPolicy=QSizePolicy.Policy.Expanding, vPolicy=QSizePolicy.Policy.Minimum)
+
+def convert_text_to_key(text:str, language = QLocale.Language.Chinese, country = QLocale.Country.China):
+    collator = QCollator(QLocale(language, country))
+    return cmp_to_key(collator.compare)(text)

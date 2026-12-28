@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="180" height="180">
+  <!-- 上方三角形：不填充 -->
+  <path d="M 54.7 28.5 Q 60 20 65.3 28.5 L 89.7 67.5 Q 95 76 85 76 L 35 76 Q 25 76 30.3 67.5 Z" 
+        fill="none" 
+        stroke="#000000" 
+        stroke-width="10" 
+        stroke-linejoin="round" />
+
+  <!-- 下方三角形：填充 -->
+  <path d="M 35 104 L 85 104 Q 95 104 89.7 112.5 L 65.3 151.5 Q 60 160 54.7 151.5 L 30.3 112.5 Q 25 104 35 104 Z" 
+        fill="#000000" 
+        stroke="#000000" 
+        stroke-width="10" 
+        stroke-linejoin="round" />
+</svg>

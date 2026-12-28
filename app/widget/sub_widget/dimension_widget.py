@@ -11,10 +11,11 @@ from PyQt6.QtWidgets import(
     QLabel,
     QWidget,
     QMessageBox,
+    QSizePolicy,
 )
 from PyQt6.QtGui import QIcon
 
-from app.widget.config import create_h_spacer, set_plain_text_edit_max_rows, create_h_line
+from app.widget.config import create_h_spacer, set_plain_text_edit_max_rows, create_h_line, create_v_spacer
 from .sub_widget import GRSubWidget
 from app.resources.recource_path import get_res_path
 from core.services.library_service import LibraryService
@@ -35,7 +36,6 @@ class _DimensionEdit(QWidget):
 
         self._nameLabel = QLabel()
         self._layout_up.addWidget(self._nameLabel)
-
         
         self._editingButton = QPushButton()
         self._editingButton.setIconSize(QSize(20, 20))
@@ -73,6 +73,7 @@ class _DimensionEdit(QWidget):
         self._main_layout.addLayout(self._layout_down)
 
         self._main_layout.addWidget(create_h_line())
+        self._main_layout.addItem(create_v_spacer())
 
         self._removable:bool = False
 
@@ -87,6 +88,47 @@ class _DimensionEdit(QWidget):
         self._removable = new_state
         self._deletingButton.setEnabled(new_state)
 
+class _DimensionCreator(QDialog):
+    """用于创建评价维度的弹窗"""
+    def __init__(self, /, parent = None, flags = Qt.WindowType.Dialog):
+        super().__init__(parent, flags)
+
+        self.setWindowTitle("创建评价维度")
+
+        self._main_layout = QVBoxLayout(self)
+        
+        self._layout_up = QHBoxLayout()
+        label1 = QLabel()
+        label1.setText("维度名")
+        self._layout_up.addWidget(label1)
+        self._nameLineEdit = QLineEdit()
+        self._layout_up.addWidget(self._nameLineEdit)
+        self._main_layout.addLayout(self._layout_up)
+
+        self._desTextEditCreating = QPlainTextEdit()
+        set_plain_text_edit_max_rows(self._desTextEditCreating, 3)
+        self._desTextEditCreating.setPlaceholderText("评价维度的描述")
+        self._main_layout.addWidget(self._desTextEditCreating)
+
+        self._ensuringButton = QPushButton()
+        self._ensuringButton.setText("确认")
+        self._ensuringButton.clicked.connect(self.accept)
+        self._main_layout.addWidget(self._ensuringButton)
+
+    def showEvent(self, a0):
+        super().showEvent(a0)
+
+        self._nameLineEdit.clear()
+        self._desTextEditCreating.clear()
+
+    def get_dimension_id(self) -> str:
+        return self._nameLineEdit.text()
+
+    def get_description(self) -> str:
+        return self._desTextEditCreating.toPlainText()
+
+
+
 class DimensionWidget(GRSubWidget):
     """用于管理评价维度的子窗口"""
     def __init__(self, /, parent=None, flags=Qt.WindowType.Widget):
@@ -94,15 +136,23 @@ class DimensionWidget(GRSubWidget):
 
         self._main_layout = QVBoxLayout(self)
 
-        #创建维度部分
+        self._service:LibraryService = None
+        self._dEdits:list[_DimensionEdit] = []
+
+        self._creatingDialog = _DimensionCreator(self)
+
+        #搜索和创建维度部分
         self._layout_up = QHBoxLayout()
 
-        label1 = QLabel()
-        label1.setText("创建评价维度")
-        self._layout_up.addWidget(label1)
+        self._searchingLineEdit = QLineEdit()
+        self._layout_up.addWidget(self._searchingLineEdit)
 
-        self._nameLineEditCreating = QLineEdit()
-        self._layout_up.addWidget(self._nameLineEditCreating)
+        self._searchingButton = QPushButton()
+        self._searchingButton.setIconSize(QSize(20, 20))
+        self._searchingButton.setIcon(QIcon(get_res_path("icons", "Search.svg")))
+        self._searchingButton.setToolTip("搜索")
+        self._searchingButton.clicked.connect(self._on_searchingButton_clicked)
+        self._layout_up.addWidget(self._searchingButton)
 
         self._layout_up.addItem(create_h_spacer())
 
@@ -115,14 +165,12 @@ class DimensionWidget(GRSubWidget):
 
         self._main_layout.addLayout(self._layout_up)
 
-        self._desTextEditCreating = QPlainTextEdit()
-        set_plain_text_edit_max_rows(self._desTextEditCreating, 3)
-        self._desTextEditCreating.setPlaceholderText("评价维度的描述")
-        self._main_layout.addWidget(self._desTextEditCreating)
-
         #管理维度部分
         self._scrollAreaContent = QWidget()
-        self._edit_layout = QVBoxLayout(self._scrollAreaContent)
+        self._scroll_layout = QVBoxLayout(self._scrollAreaContent)
+        self._edit_layout = QVBoxLayout()
+        self._scroll_layout.addLayout(self._edit_layout)
+        self._scroll_layout.addItem(create_v_spacer())
 
         self._scroll_area = QScrollArea()
         self._scroll_area.setWidgetResizable(True)
@@ -141,9 +189,6 @@ class DimensionWidget(GRSubWidget):
         dialog_buttoms.accepted.connect(self._dimension_ranking_dialog.accept)
         dRanking_layout.addWidget(dialog_buttoms)
         self._dimension_ranking_dialog.setLayout(dRanking_layout)
-
-        self._service:LibraryService = None
-        self._dEdits:list[_DimensionEdit] = []
 
     def init_sub_widget(self, service:LibraryService):
         super().init_sub_widget(service)
@@ -197,7 +242,11 @@ class DimensionWidget(GRSubWidget):
 
     @pyqtSlot()
     def _on_creatingButton_clicked(self) -> None:
-        id:str = self._nameLineEditCreating.text()
+        ans = self._creatingDialog.exec()
+        if ans != QDialog.DialogCode.Accepted:
+            return
+
+        id:str = self._creatingDialog.get_dimension_id()
         if not id:
             QMessageBox.warning(
                 self,
@@ -212,7 +261,7 @@ class DimensionWidget(GRSubWidget):
                 "存在重名评价维度"
             )
             return
-        des = self._desTextEditCreating.toPlainText()
+        des = self._creatingDialog.get_description()
         self._service.build_dimension(id, des)
         QMessageBox.information(
             self,
@@ -220,8 +269,13 @@ class DimensionWidget(GRSubWidget):
             f"{id}创建成功"
         )
         self.add_edit(id, des, True)
-        self._nameLineEditCreating.clear()
-        self._desTextEditCreating.clear()
+
+    @pyqtSlot()
+    def _on_searchingButton_clicked(self) -> None:
+        target_name = self._searchingLineEdit.text()
+        for edit in self._dEdits:
+            edit.setVisible(target_name in edit.get_dimension_id())
+
 
 
 
