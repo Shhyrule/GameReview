@@ -2,7 +2,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import core.models.config as config
-from PyQt6.QtCore import QByteArray, QMimeData, QPoint, QRect, QRectF, QSize, Qt
+from PyQt6.QtCore import QByteArray, QMimeData, QPoint, QSize, Qt
 from PyQt6.QtGui import (
     QColor,
     QDrag,
@@ -13,7 +13,6 @@ from PyQt6.QtGui import (
     QMouseEvent,
     QPaintEvent,
     QPainter,
-    QPainterPath,
     QPen,
     QPixmap,
 )
@@ -21,7 +20,6 @@ from PyQt6.QtWidgets import (
     QApplication,
     QFrame,
     QLabel,
-    QLayout,
     QSizePolicy,
     QWidget,
 )
@@ -33,6 +31,7 @@ from core.library.library_change import DimensionChangeList
 from core.models.evaluation_dimension import EvaluationDimension
 from core.models.game_info import GameInfo
 from .flow_layout import FlowLayout
+from .image_utils import draw_rounded_pixmap
 
 GAME_ICON_PREFIX = "GameIcon"
 GAME_ICON_ASPECT = 2.0
@@ -70,23 +69,6 @@ def _find_game_icon(game_id: str) -> Path | None:
     return None
 
 
-def _crop_to_ratio(pixmap: QPixmap, ratio: float) -> QPixmap:
-    width = pixmap.width()
-    height = pixmap.height()
-    if width <= 0 or height <= 0:
-        return pixmap
-
-    if width > height:
-        max_width = max(1, min(width, round(height * ratio)))
-        if max_width < width:
-            return pixmap.copy((width - max_width) // 2, 0, max_width, height)
-    elif height > width:
-        max_height = max(1, min(height, round(width * ratio)))
-        if max_height < height:
-            return pixmap.copy(0, (height - max_height) // 2, width, max_height)
-    return pixmap
-
-
 def _copy_dimension(dimension: EvaluationDimension) -> EvaluationDimension:
     new_dimension = EvaluationDimension()
     new_dimension.name = dimension.name
@@ -118,9 +100,6 @@ def _clear_layout(layout) -> None:
         if child_layout is not None:
             _clear_layout(child_layout)
             child_layout.deleteLater()
-
-
-
 
 
 class _FlowContainer(QWidget):
@@ -193,27 +172,21 @@ class _RankingGameLabel(QWidget):
     def paintEvent(self, event: QPaintEvent | None) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
         rect = self.rect().adjusted(1, 1, -1, -1)
 
         icon_path = _find_game_icon(self._game.id)
         if icon_path is not None:
             pixmap = QPixmap(str(icon_path))
             if not pixmap.isNull():
-                pixmap = _crop_to_ratio(pixmap, GAME_ICON_ASPECT)
-                scaled = pixmap.scaled(
-                    rect.size(),
-                    Qt.AspectRatioMode.KeepAspectRatio,
-                    Qt.TransformationMode.SmoothTransformation,
+                draw_rounded_pixmap(
+                    painter,
+                    pixmap,
+                    rect,
+                    GAME_ICON_ASPECT,
+                    GAME_ICON_CORNER_RADIUS,
                 )
-                x = rect.x() + (rect.width() - scaled.width()) // 2
-                y = rect.y() + (rect.height() - scaled.height()) // 2
-                image_rect = QRectF(x, y, scaled.width(), scaled.height())
-                clip_path = QPainterPath()
-                clip_path.addRoundedRect(
-                    image_rect, GAME_ICON_CORNER_RADIUS, GAME_ICON_CORNER_RADIUS
-                )
-                painter.setClipPath(clip_path)
-                painter.drawPixmap(x, y, scaled)
+
                 painter.end()
                 return
 
