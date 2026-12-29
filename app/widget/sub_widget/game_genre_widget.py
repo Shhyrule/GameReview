@@ -57,8 +57,10 @@ class GameGenreWidget(GRSubWidget):
         self._D_selector.init_dimensions({d.name: d.description for d in dimensions})
         self._creating_dialog.edit.set_dimension_selector(self._D_selector)
 
+
         for edit in self._genre_edits:
             edit.close()
+        self._genre_edits.clear()
         games = service.get_all_games()
         for id in service.get_all_game_genre_ids():
             genre = service.get_game_genre(id)
