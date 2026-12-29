@@ -164,6 +164,7 @@ class GameLibraryWidget(GRSubWidget):
         self.editor.init_sub_widget(service)
         self._ui.contentWidget.hide()
         self._ui.gameLabelScrollArea.show()
+        self._set_game_list_visible(True)
 
     def _set_sort_reverse(self, reverse: bool) -> None:
         self._reverse_sort = reverse
