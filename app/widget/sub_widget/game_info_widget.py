@@ -1,6 +1,6 @@
 from PyQt6.QtCore import Qt, QSize, QDate, pyqtSlot, QTimer, pyqtSignal, QPoint
-from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QDialog, QMessageBox, QPushButton
+from PyQt6.QtGui import QAction, QIcon
+from PyQt6.QtWidgets import QDialog, QMenu, QMessageBox, QPushButton
 from datetime import datetime, date
 
 from app.ui.sub_widget.game_info_editor_ui import Ui_Form
@@ -101,26 +101,38 @@ class GameInfoWidget(GRSubWidget):
 
     def _add_tag(self, tag_id: str) -> None:
         tag_cnt = len(self.game_info.tags)
-        new_buttom = QPushButton()
-        new_buttom.setText(tag_id)
-        new_buttom.clicked.connect(lambda checked = False, tag_id = tag_id:self._on_tagPushButtom_clicked(tag_id))
-        new_buttom.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        new_buttom.customContextMenuRequested.connect(lambda point, tag_id = tag_id:self._on_tagButton_rightClicked(tag_id))
-        new_buttom.setToolTip("左键修改，右键删除")
-        self.ui.horizontalLayoutTagButtom.addWidget(new_buttom)
-        self.tag_buttoms.append(new_buttom)
+        new_button = QPushButton()
+        new_button.setText(tag_id)
+        new_button.clicked.connect(lambda checked = False, tag_id = tag_id:self._on_tagPushButtom_clicked(tag_id))
+        new_button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        new_button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        new_button.customContextMenuRequested.connect(
+            lambda pos, b=new_button, tid=tag_id: self._on_tagButton_rightClicked(b, tid, pos)
+        )
+        new_button.setToolTip("左键修改，右键删除")
+        self.ui.horizontalLayoutTagButtom.addWidget(new_button)
+        self.tag_buttoms.append(new_button)
         self.ui.scrollArea.widget().adjustSize()
         QTimer.singleShot(0, lambda: self.ui.scrollArea.horizontalScrollBar().setValue(self.ui.scrollArea.horizontalScrollBar().maximum()))
         
         self.game_info.tags.append(tag_id)
 
-    def _on_tagButton_rightClicked(self, tag_id: str):
-        self.game_info.tags.remove(tag_id)
-        for button in self.tag_buttoms:
-            if button.text() == tag_id:
-                button.close()
-                button.deleteLater()
-                self.tag_buttoms.remove(button)
+    def _on_tagButton_rightClicked(self, button, tag_id: str, pos) -> None:
+        menu = QMenu(self)
+        action = QAction("删除", self)
+        action.triggered.connect(
+            lambda: self._delete_tagButton(button, tag_id)
+        )
+        menu.addAction(action)
+        menu.exec(button.mapToGlobal(pos))
+
+    def _delete_tagButton(self, button, tag_id: str) -> None:
+        if tag_id in self.game_info.tags:
+            self.game_info.tags.remove(tag_id)
+        if button in self.tag_buttoms:
+            self.tag_buttoms.remove(button)
+            button.close()
+            button.deleteLater()
 
     @pyqtSlot()
     def _on_pushButtomNewTag_clicked(self):

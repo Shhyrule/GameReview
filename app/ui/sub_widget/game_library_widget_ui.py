@@ -35,9 +35,9 @@ class Ui_Form(object):
         self.verticalLayout.addWidget(self.line)
         self.horizontalLayout_4 = QtWidgets.QHBoxLayout()
         self.horizontalLayout_4.setObjectName("horizontalLayout_4")
-        self.label = QtWidgets.QLabel(parent=Form)
-        self.label.setObjectName("label")
-        self.horizontalLayout_4.addWidget(self.label)
+        self.searchingLabel = QtWidgets.QLabel(parent=Form)
+        self.searchingLabel.setObjectName("searchingLabel")
+        self.horizontalLayout_4.addWidget(self.searchingLabel)
         self.sortListWidget = QtWidgets.QListWidget(parent=Form)
         sizePolicy = QtWidgets.QSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Maximum)
         sizePolicy.setHorizontalStretch(0)
@@ -144,6 +144,6 @@ class Ui_Form(object):
     def retranslateUi(self, Form):
         _translate = QtCore.QCoreApplication.translate
         Form.setWindowTitle(_translate("Form", "Form"))
-        self.label.setText(_translate("Form", "排序"))
+        self.searchingLabel.setText(_translate("Form", "排序"))
         self.rightArrowPushButtom.setText(_translate("Form", "PushButton"))
         self.deletePushButton.setText(_translate("Form", "PushButton"))

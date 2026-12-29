@@ -238,6 +238,10 @@ class GameLibraryWidget(GRSubWidget):
         self._ui.upSortingButton.setVisible(visible)
         self._ui.downSortingButton.setVisible(visible)
         self._ui.filteringButton.setVisible(visible)
+        self._ui.searchingLineEdit.setVisible(visible)
+        self._ui.searchingPushButton.setVisible(visible)
+        self._ui.searchingLabel.setVisible(visible)
+        self._ui.line.setVisible(visible)
 
     @pyqtSlot(str)
     def _on_label_clicked(self, game_id: str) -> None:

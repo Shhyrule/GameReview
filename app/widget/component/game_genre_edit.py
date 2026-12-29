@@ -1,5 +1,6 @@
 from enum import IntEnum
 from PyQt6.QtWidgets import (
+    QMenu,
     QWidget, 
     QVBoxLayout,
     QHBoxLayout,
@@ -13,7 +14,7 @@ from PyQt6.QtWidgets import (
     QSizePolicy,
 )
 from PyQt6.QtCore import Qt, QSize, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QIcon
+from PyQt6.QtGui import QAction, QIcon
 
 from core.models.game_genre import GameGenre
 
@@ -125,10 +126,7 @@ class GameGenreEdit(QWidget):
             button.setText(genre.main_dimensions[i])
         self._description_text_edit.setPlainText(genre.description)
         for dimension in genre.sub_dimensions:
-            button = QPushButton()
-            button.setText(dimension)
-            self._subDButtons.append(button)
-            self._subD_button_layout.addWidget(button)
+            self._add_subDButton(dimension)
 
         self.set_genre_editable(editable)
         self.set_edit_mode(edit_mode)
@@ -213,10 +211,35 @@ class GameGenreEdit(QWidget):
                     f"尝试添加重复评价维度“{new_dimension}”"
                 )
                 return
-            button = QPushButton()
-            button.setText(new_dimension)
-            self._subDButtons.append(button)
-            self._subD_button_layout.addWidget(button)
+            self._add_subDButton(new_dimension)
+
+    def _add_subDButton(self, dimension: str) -> None:
+        """创建一个子维度按钮，并挂上右键删除"""
+        button = QPushButton()
+        button.setText(dimension)
+        button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        button.customContextMenuRequested.connect(
+            lambda pos, b=button: self._on_subDButton_contextMenu(b, pos)
+        )
+        self._subDButtons.append(button)
+        self._subD_button_layout.addWidget(button)
+
+    def _on_subDButton_contextMenu(self, button: QPushButton, pos) -> None:
+        """右键子维度按钮：弹出菜单，点击 Action 直接删除（无 MessageBox 确认）"""
+        if not self._check_editable():
+            return
+        menu = QMenu(self)
+        action = QAction("删除", self)
+        action.triggered.connect(lambda: self._delete_subDButton(button))
+        menu.addAction(action)
+        menu.exec(button.mapToGlobal(pos))
+
+    def _delete_subDButton(self, button: QPushButton) -> None:
+        if button not in self._subDButtons:
+            return
+        self._subDButtons.remove(button)
+        self._subD_button_layout.removeWidget(button)
+        button.deleteLater()
 
     def _make_styled_line_edit(self) -> QLineEdit:
         line_edit = QLineEdit(self)
