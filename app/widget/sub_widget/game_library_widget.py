@@ -236,8 +236,10 @@ class GameLibraryWidget(GRSubWidget):
     def _set_game_list_visible(self, visible: bool) -> None:
         self._ui.gameLabelScrollArea.setVisible(visible)
         self._ui.sortListWidget.setVisible(visible)
-        self._ui.upSortingButton.setVisible(visible)
-        self._ui.downSortingButton.setVisible(visible)
+        v1 = not self._ui.upSortingButton.isHidden()
+        v2 = not self._ui.downSortingButton.isHidden()
+        self._ui.upSortingButton.setVisible(visible and v1)
+        self._ui.downSortingButton.setVisible(visible and v2)
         self._ui.filteringButton.setVisible(visible)
         self._ui.searchingLineEdit.setVisible(visible)
         self._ui.searchingPushButton.setVisible(visible)

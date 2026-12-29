@@ -1,7 +1,8 @@
 *.db
 AGENTS.md
 docs/
-data/
+data/*
+!data/init_data/
 
 # ==========================================
 # Python 相关

@@ -110,6 +110,7 @@ class GameRepo:
             self._migrate_schema()
             if is_new:
                 self._load_initial_data()
+            self._load_dimension_descriptions()
             self._backfill_dimension_ids()
             self._backfill_genre_tag_rows()
         except Exception:
@@ -159,6 +160,25 @@ class GameRepo:
                     for dimension in dimensions
                 ],
             )
+
+    def _load_dimension_descriptions(self) -> None:
+        dimensions: dict[str, str] = json.loads(
+            (_INIT_DATA_DIR / "dimensions.json").read_text(encoding="utf-8")
+        )
+        with self._connection:
+            for dimension_id, description in dimensions.items():
+                self._connection.execute(
+                    "INSERT OR IGNORE INTO Dimension (id, description) VALUES (?, ?)",
+                    (dimension_id, description),
+                )
+                self._connection.execute(
+                    """
+                    UPDATE Dimension
+                    SET description = ?
+                    WHERE id = ? AND description = ''
+                    """,
+                    (description, dimension_id),
+                )
 
     def _migrate_schema(self) -> None:
         game_columns = {
