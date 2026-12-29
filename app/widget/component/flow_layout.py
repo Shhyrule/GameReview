@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import QLayout, QWidget
-from PyQt6.QtCore import Qt, QRect, QSize, QPoint
+from PyQt6.QtCore import Qt, QRect, QSize, QPoint, QTimer
 
 class FlowLayout(QLayout):
     def __init__(
@@ -10,11 +10,46 @@ class FlowLayout(QLayout):
     ):
         super().__init__(parent)
         self._items = []
+        self._height_grow_attempts = 0
         self.setContentsMargins(margin, margin, margin, margin)
         self.setSpacing(spacing)
 
+    def _target_widget(self) -> QWidget | None:
+        widget = self.parentWidget()
+        if widget is not None:
+            return widget
+        parent = self.parent()
+        while parent is not None:
+            widget = parent.parentWidget()
+            if widget is not None:
+                return widget
+            parent = parent.parent()
+        return None
+
+    def _available_width(self) -> int:
+        width = self.geometry().width()
+        if width > 0:
+            return width
+        widget = self._target_widget()
+        if widget is None or widget.width() <= 0:
+            return 0
+        width = widget.width()
+        parent = self.parent()
+        if isinstance(parent, QLayout):
+            margins = parent.contentsMargins()
+            width -= margins.left() + margins.right()
+        return max(0, width)
+
+    def _notify_parent(self) -> None:
+        widget = self._target_widget()
+        if widget is not None:
+            widget.updateGeometry()
+
     def addItem(self, item) -> None:
         self._items.append(item)
+        self._height_grow_attempts = 0
+        self.invalidate()
+        self._notify_parent()
 
     def count(self) -> int:
         return len(self._items)
@@ -26,7 +61,11 @@ class FlowLayout(QLayout):
 
     def takeAt(self, index: int):
         if 0 <= index < len(self._items):
-            return self._items.pop(index)
+            item = self._items.pop(index)
+            self._height_grow_attempts = 0
+            self.invalidate()
+            self._notify_parent()
+            return item
         return None
 
     def expandingDirections(self):
@@ -39,11 +78,44 @@ class FlowLayout(QLayout):
         return self._do_layout(QRect(0, 0, width, 0), True)
 
     def setGeometry(self, rect: QRect) -> None:
+        old_width = self.geometry().width()
         super().setGeometry(rect)
         self._do_layout(rect, False)
+        if rect.width() != old_width:
+            self._height_grow_attempts = 0
+            self._notify_parent()
+        required = self.heightForWidth(rect.width())
+        if required > rect.height():
+            self._request_parent_height(required - rect.height())
+
+    def _request_parent_height(self, missing: int) -> None:
+        if self._height_grow_attempts >= 3:
+            return
+        widget = self._target_widget()
+        if widget is None:
+            return
+        window = widget.window()
+        if window is None or not window.isVisible():
+            return
+        self._height_grow_attempts += 1
+        target_height = window.height() + missing
+
+        def grow() -> None:
+            if window.height() < target_height:
+                window.resize(window.width(), target_height)
+
+        QTimer.singleShot(0, grow)
 
     def sizeHint(self) -> QSize:
-        return self.minimumSize()
+        min_size = self.minimumSize()
+        width = self._available_width()
+        if width <= 0:
+            return min_size
+        width = max(width, min_size.width())
+        return QSize(
+            width,
+            max(min_size.height(), self.heightForWidth(width)),
+        )
 
     def minimumSize(self) -> QSize:
         size = QSize(0, 0)
@@ -54,6 +126,10 @@ class FlowLayout(QLayout):
             margins.left() + margins.right(),
             margins.top() + margins.bottom(),
         )
+        width = self._available_width()
+        if width > 0:
+            width = max(width, size.width())
+            size.setHeight(max(size.height(), self.heightForWidth(width)))
         return size
 
     def _do_layout(self, rect: QRect, test_only: bool) -> int:

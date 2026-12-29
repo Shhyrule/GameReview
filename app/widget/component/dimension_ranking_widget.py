@@ -32,6 +32,7 @@ from core.models.evaluation_dimension import EvaluationDimension
 from core.models.game_info import GameInfo
 from .flow_layout import FlowLayout
 from .image_utils import draw_rounded_pixmap
+from app.widget.config import set_plain_text_edit_max_rows
 
 GAME_ICON_PREFIX = "GameIcon"
 GAME_ICON_ASPECT = 2.0
@@ -374,6 +375,10 @@ class DimensionRankingWidget(QWidget):
             self.ui.verticalLayoutD,
         ]
 
+        set_plain_text_edit_max_rows(self.ui.descriptionTextEdit, 5)
+        self.ui.descriptionTextEdit.setReadOnly(True)
+        self.ui.descriptionTextEdit.setPlaceholderText("空简介")
+
         for layout in self._tier_layouts:
             layout.setSpacing(4)
         self.ui.verticalLayoutReady.setSpacing(4)
@@ -413,6 +418,8 @@ class DimensionRankingWidget(QWidget):
         self._dimension.ready_games = self._ready_ids.copy()
 
         self._render()
+
+        self.ui.descriptionTextEdit.setText(dimension.description)
 
     def write_dimension(
         self, dimension: EvaluationDimension
