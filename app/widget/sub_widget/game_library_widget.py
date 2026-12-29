@@ -43,7 +43,7 @@ FILTER_INIT = {
     "last month": lambda service, games: [(str(m), m) for m in range(1, 13)],
     "last year": lambda service, games: [(str(y), y) for y in sorted(set([game.last_game_time.year for game in games]))],
     "grade": lambda service, games: [("A", 0), ("B", 1), ("C", 2), ("D", 3), ("未评分", -1)],
-    "game time": lambda service, games: (min(games, key=attrgetter("game_time")).game_time - 1, max(games, key=attrgetter("game_time")).game_time + 1),
+    "game time": lambda service, games: (min(games, key=attrgetter("game_time")).game_time - 1, max(games, key=attrgetter("game_time")).game_time + 1) if games else (0, 2077),
     "genre": lambda service, games: service.get_all_game_genre_ids(),
     "tag": lambda service, games: service.get_all_game_tag_ids(),
 }
@@ -91,6 +91,12 @@ class GameLibraryWidget(GRSubWidget):
             item.setData(Qt.ItemDataRole.UserRole + 1, sort_key)
             self._ui.sortListWidget.addItem(item)
         self._ui.sortListWidget.itemClicked.connect(self._on_sortingListWidgetItem_changed)
+
+        # 名字搜索按钮
+        self._name_searching_target:str = ""
+
+        self._ui.searchingPushButton.setIcon(QIcon(get_res_path("icons", "Search.svg")))
+        self._ui.searchingPushButton.clicked.connect(self._on_searchingButton_clicked)
 
         # 排序和筛选按钮
         self._ui.upSortingButton.setIcon(QIcon(get_res_path("icons", "SortUp.svg")))
@@ -171,6 +177,8 @@ class GameLibraryWidget(GRSubWidget):
             label.deleteLater()
         self.gi_labels.clear()
         games = [self._all_games[i] for i in self._game_index]
+        #以名字筛选游戏
+        games = [game for game in games if self._name_searching_target in game.name]
         for game in games:
             label = GameInfoLabel(self)
             label.set_game_info(game)
@@ -366,4 +374,9 @@ class GameLibraryWidget(GRSubWidget):
     def _on_reverseButton_clicked(self, reverse: bool) -> None:
         self._set_sort_reverse(reverse)
         self._resort_games()
+        self._refresh_game_list()
+
+    @pyqtSlot()
+    def _on_searchingButton_clicked(self) -> None:
+        self._name_searching_target = self._ui.searchingLineEdit.text()
         self._refresh_game_list()
