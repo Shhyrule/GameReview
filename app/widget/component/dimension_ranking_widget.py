@@ -106,7 +106,7 @@ def _clear_layout(layout) -> None:
 class _FlowContainer(QWidget):
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)  # type: ignore[arg-type]
-        self.flow = FlowLayout(self)
+        self.flow = FlowLayout(self, grow_parent_window=False)
         policy = QSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
         )
@@ -296,7 +296,7 @@ class _ClusterWidget(QFrame):
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
 
-        self._flow = FlowLayout(self)
+        self._flow = FlowLayout(self, grow_parent_window=False)
         self._flow.setContentsMargins(8, 4, 8, 4)
         self._flow.setSpacing(6)
         self._has_games = False

@@ -52,6 +52,27 @@ def test_ranking_reads_and_writes_ready_games():
     assert saved.ready_games == widget._dimension.ready_games
 
 
+def test_ranking_window_does_not_auto_grow_on_drop():
+    dimension = EvaluationDimension()
+    dimension.name = "D"
+    dimension.tier_clusters = [[["rated"]], [[]], [[]], [[]]]
+    dimension.ready_games = [f"r{i}" for i in range(6)]
+    widget = DimensionRankingWidget()
+    widget.init_ranking(
+        dimension,
+        [_game("rated")] + [_game(f"r{i}") for i in range(6)],
+    )
+    widget.resize(780, 720)
+    widget.show()
+    app.processEvents()
+    initial_height = widget.height()
+    widget._drop_on_cluster("r0", 0, 0)
+    widget._on_drag_finished("r0", True)
+    for _ in range(5):
+        app.processEvents()
+    assert widget.height() == initial_height
+
+
 def test_comment_editor_emits_for_unrated_game():
     editor = DimensionCommentEditor()
     editor.set_comment("D", -1, -1, "未评分备注", False)

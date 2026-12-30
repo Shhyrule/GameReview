@@ -7,10 +7,12 @@ class FlowLayout(QLayout):
         parent: QWidget | None = None,
         margin: int = 0,
         spacing: int = 4,
+        grow_parent_window: bool = True,
     ):
         super().__init__(parent)
         self._items = []
         self._height_grow_attempts = 0
+        self._grow_parent_window = grow_parent_window
         self.setContentsMargins(margin, margin, margin, margin)
         self.setSpacing(spacing)
 
@@ -88,7 +90,12 @@ class FlowLayout(QLayout):
         if required > rect.height():
             self._request_parent_height(required - rect.height())
 
+    def set_grow_parent_window(self, enabled: bool) -> None:
+        self._grow_parent_window = enabled
+
     def _request_parent_height(self, missing: int) -> None:
+        if not self._grow_parent_window:
+            return
         if self._height_grow_attempts >= 3:
             return
         widget = self._target_widget()
