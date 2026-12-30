@@ -27,7 +27,7 @@ GAME_SORT_OPTIONS = [
 SORT_KEYS = {
     "name":  lambda game: convert_text_to_key(game.name),
     "date":  attrgetter("last_game_time"),
-    "grade": lambda game: (-game.grade, game.score),
+    "grade": lambda game: (-game.grade if game.grade >= 0 else -4, game.score),
     "time":  attrgetter("game_time"),
     "genre": attrgetter("genre"),
 }
@@ -236,10 +236,8 @@ class GameLibraryWidget(GRSubWidget):
     def _set_game_list_visible(self, visible: bool) -> None:
         self._ui.gameLabelScrollArea.setVisible(visible)
         self._ui.sortListWidget.setVisible(visible)
-        v1 = not self._ui.upSortingButton.isHidden()
-        v2 = not self._ui.downSortingButton.isHidden()
-        self._ui.upSortingButton.setVisible(visible and v1)
-        self._ui.downSortingButton.setVisible(visible and v2)
+        self._ui.upSortingButton.setVisible(visible and not self._reverse_sort)
+        self._ui.downSortingButton.setVisible(visible and self._reverse_sort)
         self._ui.filteringButton.setVisible(visible)
         self._ui.searchingLineEdit.setVisible(visible)
         self._ui.searchingPushButton.setVisible(visible)
@@ -269,6 +267,11 @@ class GameLibraryWidget(GRSubWidget):
         for label in self.gi_labels:
             if label.get_game_id() == game_id:
                 label.set_game_info(game)
+                break
+        for i, agame in enumerate(self._all_games):
+            if agame.id == game_id:
+                self._all_games[i] = game
+                break
         # 游戏数据变了，清空排序缓存（下次排序/筛选时重算）
         self._invalidate_sort_cache()
         self._refresh_dimension_list()
