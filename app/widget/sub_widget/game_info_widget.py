@@ -6,6 +6,7 @@ from datetime import datetime, date
 from app.ui.sub_widget.game_info_editor_ui import Ui_Form
 
 from .sub_widget import GRSubWidget
+from app.widget.component.icon_manager import GAME_ICON_PREFIX
 from app.widget.component.icon_selector import IconSelector
 
 from core.services.library_service import LibraryService
@@ -27,7 +28,7 @@ class GameInfoWidget(GRSubWidget):
         self.icon_selector = IconSelector(self)
         self.icon_selector.setMinimumHeight(200)
         self.ui.layoutIconSelector.addWidget(self.icon_selector)
-        self.icon_selector.icon_prefix = "GameIcon"
+        self.icon_selector.icon_prefix = GAME_ICON_PREFIX
 
         self.ui.lastGameTimeDateEdit.setDate(QDate.currentDate())
 

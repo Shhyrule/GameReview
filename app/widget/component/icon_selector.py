@@ -1,45 +1,27 @@
-import os
-import shutil
 from pathlib import Path
 
-from PyQt6.QtCore import QMimeData, Qt, QRectF
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import (
     QColor,
     QDragEnterEvent,
     QDragMoveEvent,
     QDropEvent,
-    QImageReader,
-    QImageWriter,
     QMouseEvent,
     QPaintEvent,
     QPainter,
     QPen,
-    QPixmap,
-    QPainterPath,
 )
 from PyQt6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
-from core.config import USER_DATA_PATH
+from .icon_manager import (
+    IMAGE_FILTER,
+    IconError,
+    find_icon,
+    first_supported_path,
+    load_pixmap,
+    save_icon,
+)
 from .image_utils import draw_rounded_pixmap
-
-ICON_PATH = os.path.join(USER_DATA_PATH, "data", "icons")
-
-
-def _get_supported_suffixes() -> tuple[str, ...]:
-    readable = {
-        fmt.data().decode("ascii").lower()
-        for fmt in QImageReader.supportedImageFormats()
-    }
-    writable = {
-        fmt.data().decode("ascii").lower()
-        for fmt in QImageWriter.supportedImageFormats()
-    }
-    return tuple(f".{suffix}" for suffix in sorted(readable & writable))
-
-
-_SUPPORTED_SUFFIXES = _get_supported_suffixes()
-_IMAGE_FILTER = "图片 (" + " ".join(f"*{suffix}" for suffix in _SUPPORTED_SUFFIXES) + ")"
-_INVALID_FILENAME_CHARS = set('<>:"/\\|?*')
 
 
 class IconSelector(QWidget):
@@ -62,14 +44,8 @@ class IconSelector(QWidget):
         self.setToolTip("点击选择图片，或将图片拖到此处")
 
     def refresh_icon(self) -> None:
-        """根据 icon_name 重新从 ICON_PATH 加载图片，供外部调用。"""
-        self._icon_path = None
-        if self._is_valid_icon_name():
-            for suffix in _SUPPORTED_SUFFIXES:
-                candidate = self._build_icon_path(suffix)
-                if candidate.is_file():
-                    self._icon_path = candidate
-                    break
+        """根据 icon_name 重新读取图标路径，供外部调用。"""
+        self._icon_path = find_icon(self.icon_name, self.icon_prefix)
         self.update()
 
     def mousePressEvent(self, event: QMouseEvent | None) -> None:
@@ -78,7 +54,7 @@ class IconSelector(QWidget):
                 self,
                 "选择图片",
                 "",
-                _IMAGE_FILTER,
+                IMAGE_FILTER,
             )
             if file_path:
                 self._apply_icon(Path(file_path))
@@ -88,13 +64,13 @@ class IconSelector(QWidget):
             super().mousePressEvent(event)
 
     def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
-        if event is not None and self._first_supported_path(event.mimeData()) is not None:
+        if event is not None and first_supported_path(event.mimeData()) is not None:
             event.acceptProposedAction()
         elif event is not None:
             event.ignore()
 
     def dragMoveEvent(self, event: QDragMoveEvent | None) -> None:
-        if event is not None and self._first_supported_path(event.mimeData()) is not None:
+        if event is not None and first_supported_path(event.mimeData()) is not None:
             event.acceptProposedAction()
         elif event is not None:
             event.ignore()
@@ -102,7 +78,7 @@ class IconSelector(QWidget):
     def dropEvent(self, event: QDropEvent | None) -> None:
         if event is None:
             return
-        source = self._first_supported_path(event.mimeData())
+        source = first_supported_path(event.mimeData())
         if source is None:
             event.ignore()
             return
@@ -119,7 +95,7 @@ class IconSelector(QWidget):
         rect = self.rect().adjusted(1, 1, -1, -1)
 
         if self._icon_path is not None and self._icon_path.is_file():
-            pixmap = QPixmap(str(self._icon_path))
+            pixmap = load_pixmap(self._icon_path)
             if not pixmap.isNull():
                 draw_rounded_pixmap(
                     painter,
@@ -142,58 +118,21 @@ class IconSelector(QWidget):
         painter.end()
 
     def _apply_icon(self, source: Path) -> bool:
-        suffix = source.suffix.lower()
-        if suffix not in _SUPPORTED_SUFFIXES:
-            self._show_error("不支持的图片格式")
-            return False
-        if not self._is_valid_icon_name():
-            self._show_error("请先设置合法的 icon_name（不能为空或包含路径/非法字符）")
-            return False
-
-        destination = self._build_icon_path(suffix)
-        previous_path = self._icon_path
         try:
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            if source.resolve() != destination.resolve():
-                shutil.copy2(source, destination)
-        except OSError as exc:
-            self._show_error(f"保存图片失败：{exc}")
+            result = save_icon(
+                source,
+                self.icon_name,
+                self.icon_prefix,
+                self._icon_path,
+            )
+        except IconError as exc:
+            self._show_error(str(exc))
             return False
-
-        if previous_path is not None and previous_path.suffix.lower() != suffix:
-            try:
-                previous_path.unlink(missing_ok=True)
-            except OSError as exc:
-                self._show_error(f"新图片已保存，但删除旧图片失败：{exc}")
-
-        self._icon_path = destination
+        if result.warning:
+            self._show_error(result.warning)
+        self._icon_path = result.path
         self.update()
         return True
-
-    def _build_icon_path(self, suffix: str) -> Path:
-        filename = f"{self.icon_prefix}_{self.icon_name}{suffix}"
-        return Path(ICON_PATH) / filename
-
-    def _is_valid_icon_name(self) -> bool:
-        if not self.icon_name or self.icon_name in {".", ".."}:
-            return False
-        if Path(self.icon_name).name != self.icon_name:
-            return False
-        return not any(
-            char in _INVALID_FILENAME_CHARS or ord(char) < 32 or ord(char) == 127
-            for char in self.icon_name
-        )
-
-    def _first_supported_path(self, mime_data: QMimeData | None) -> Path | None:
-        if mime_data is None or not mime_data.hasUrls():
-            return None
-        for url in mime_data.urls():
-            if not url.isLocalFile():
-                continue
-            path = Path(url.toLocalFile())
-            if path.is_file() and path.suffix.lower() in _SUPPORTED_SUFFIXES:
-                return path
-        return None
 
     def _show_error(self, message: str) -> None:
         QMessageBox.warning(self, "图片选择", message)

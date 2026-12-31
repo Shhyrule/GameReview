@@ -6,7 +6,8 @@ from datetime import date
 
 from app.ui.component.game_info_label_ui import Ui_Form
 
-from app.widget.component.icon_selector  import IconSelector
+from app.widget.component.icon_manager import GAME_ICON_PREFIX
+from app.widget.component.icon_selector import IconSelector
 from core.models.game_info import GameInfo
 from app.widget.config import YELLOW_ROUNDED_LABEL_STYLESHEET, BLUE_ROUNDED_LABEL_STYLESHEET, GREEN_ROUNDED_LABEL_STYLESHEET, PURPLE_ROUNDED_LABEL_STYLESHEET
 
@@ -32,7 +33,7 @@ class GameInfoLabel(QWidget):
 
         self.icon_selector = IconSelector(self)
         self.icon_selector.width_height_radio = 2
-        self.icon_selector.icon_prefix = "GameIcon"
+        self.icon_selector.icon_prefix = GAME_ICON_PREFIX
         self.icon_selector.refresh_icon()
         self.icon_selector.setFixedWidth(120)
         self.icon_selector.setFixedHeight(60)

@@ -1,5 +1,4 @@
 from collections.abc import Callable
-from pathlib import Path
 
 import core.models.config as config
 from PyQt6.QtCore import QByteArray, QMimeData, QPoint, QSize, Qt
@@ -14,7 +13,6 @@ from PyQt6.QtGui import (
     QPaintEvent,
     QPainter,
     QPen,
-    QPixmap,
 )
 from PyQt6.QtWidgets import (
     QApplication,
@@ -26,15 +24,14 @@ from PyQt6.QtWidgets import (
 
 from app.ui.component.dimension_ranking_widget_ui import Ui_Form
 from app.resources.recource_path import get_res_path
-from app.widget.component.icon_selector import ICON_PATH
 from core.library.library_change import DimensionChangeList
 from core.models.evaluation_dimension import EvaluationDimension
 from core.models.game_info import GameInfo
 from .flow_layout import FlowLayout
+from .icon_manager import GAME_ICON_PREFIX, find_icon, load_pixmap
 from .image_utils import draw_rounded_pixmap
 from app.widget.config import set_plain_text_edit_max_rows
 
-GAME_ICON_PREFIX = "GameIcon"
 GAME_ICON_ASPECT = 2.0
 GAME_ICON_MIN_WIDTH = 120  # 可调整：游戏图片/标签的最小宽度
 GAME_ICON_HEIGHT = max(40, GAME_ICON_MIN_WIDTH // 2)
@@ -53,21 +50,6 @@ def _game_id_from_mime(mime: QMimeData | None) -> str | None:
         return data.data().decode("utf-8")
     except UnicodeDecodeError:
         return None
-
-
-def _find_game_icon(game_id: str) -> Path | None:
-    directory = Path(ICON_PATH)
-    if not directory.is_dir():
-        return None
-    stem = f"{GAME_ICON_PREFIX}_{game_id}"
-    try:
-        paths = sorted(directory.iterdir(), key=lambda path: path.name)
-    except OSError:
-        return None
-    for path in paths:
-        if path.is_file() and path.stem == stem:
-            return path
-    return None
 
 
 def _copy_dimension(dimension: EvaluationDimension) -> EvaluationDimension:
@@ -176,9 +158,9 @@ class _RankingGameLabel(QWidget):
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
         rect = self.rect().adjusted(1, 1, -1, -1)
 
-        icon_path = _find_game_icon(self._game.id)
+        icon_path = find_icon(self._game.id, GAME_ICON_PREFIX)
         if icon_path is not None:
-            pixmap = QPixmap(str(icon_path))
+            pixmap = load_pixmap(icon_path)
             if not pixmap.isNull():
                 draw_rounded_pixmap(
                     painter,
